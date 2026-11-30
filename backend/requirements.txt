@@ -1,0 +1,5 @@
+# Edge mode (Vercel function): no Redis, queue or ffmpeg needed.
+fastapi>=0.115
+httpx>=0.27
+pydantic>=2.8
+yt-dlp>=2025.1.1

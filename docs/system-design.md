@@ -17,7 +17,19 @@ Timings, capacity and costs here are design targets and estimates, not measureme
 | | Privacy | No accounts; files deleted after 1 h; links not logged beyond 24 h |
 | | Safety | SSRF-proof fetching, rate limits, public media only |
 
-## 2. Architecture
+## 2. Deployment modes
+
+| | Zero-cost mode (live) | Server mode |
+|---|---|---|
+| Conversion | ffmpeg.wasm in the user's browser | ffmpeg workers behind a Redis queue |
+| API | One stateless Vercel Python function (`loopsend/edge.py`) | FastAPI + Redis + RQ (`loopsend/api.py`, `worker.py`) |
+| Media bytes | Browser ← platform CDN directly (CORS); signed proxy fallback | Worker ← CDN, then signed storage |
+| Cost | $0 | ~$150–400/month at 100k/day |
+| Cache | Per device | Shared across users |
+
+See [ADR 0005](adr/0005-zero-cost-browser-conversion.md). The rest of this document describes server mode, which the zero-cost mode reuses for the guard and extractors.
+
+## 2b. Server-mode architecture
 
 ```mermaid
 flowchart LR

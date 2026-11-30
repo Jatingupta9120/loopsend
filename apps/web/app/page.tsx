@@ -4,8 +4,8 @@ type Search = Promise<{ url?: string; text?: string; title?: string }>;
 
 const STEPS = [
   ["Share or paste", "Tap Share on a post in X, Reddit or Giphy and pick Loopsend, or paste the link here."],
-  ["We convert it", "A small, sharp clip that loops like a GIF in WhatsApp, or a sticker."],
-  ["Send it", "One tap opens WhatsApp with the file attached. Nothing is kept after an hour."],
+  ["We convert it", "Your phone turns it into a small, sharp clip that loops like a GIF in WhatsApp, or a sticker."],
+  ["Send it", "One tap opens WhatsApp with the file attached. Nothing is uploaded or stored."],
 ];
 
 export default async function Home({ searchParams }: { searchParams: Search }) {
@@ -20,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
         <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
           Any post&apos;s GIF, ready for WhatsApp in seconds.
         </h1>
-        <p className="mt-3 text-lg opacity-75">Works with X, Reddit, Giphy, Tenor, Imgur, Tumblr and Bluesky.</p>
+        <p className="mt-3 text-lg opacity-75">Works with X, Giphy, Tenor, Imgur, Tumblr and Bluesky. Converted on your device: free and private.</p>
       </header>
 
       <Grabber sharedText={shared || undefined} />
