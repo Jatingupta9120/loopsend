@@ -76,3 +76,11 @@ def test_missing_page_gives_user_safe_message(monkeypatch):
     monkeypatch.setattr(fetch, "get_text", gone)
     with pytest.raises(ExtractionError, match="does not exist"):
         OpenGraph().resolve("https://tenor.com/view/missing")
+
+
+def test_x_animated_gif_with_unknown_codec_is_accepted():
+    """Regression: yt-dlp reports vcodec=None for X GIFs."""
+    info = {"formats": [{"url": "https://video.twimg.com/tweet_video/abc.mp4", "ext": "mp4", "protocol": "https",
+                         "vcodec": None, "acodec": None}]}
+    assert pick_format(info)["url"].endswith("abc.mp4")
+    assert pick_format({"formats": [{"url": "u", "ext": "m4a", "vcodec": None}]}) is None

@@ -1,27 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({ variable: "--font-sans", subsets: ["latin"] });
+const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
+const description = "Paste a post link and get a WhatsApp GIF, sticker or video in seconds. Free, no sign-up, converted on your device.";
 
 export const metadata: Metadata = {
-  title: "Loopsend: any post's GIF, ready for WhatsApp",
-  description: "Paste or share a link from X, Reddit, Giphy and more. Get a WhatsApp-ready GIF, video or sticker in seconds.",
+  metadataBase: new URL("https://loopsend-nu.vercel.app"),
+  title: { default: "Loopsend: any post's GIF, ready to send", template: "%s · Loopsend" },
+  description,
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  openGraph: { title: "Loopsend: any post's GIF, ready to send", description, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#04140d" },
-  ],
-};
+export const viewport: Viewport = { themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e3f6ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1714" },
+  ] };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${sans.variable} antialiased`}>
+    <html lang="en" className={sans.variable}>
+      <body className="antialiased">
         {children}
         <script
           dangerouslySetInnerHTML={{

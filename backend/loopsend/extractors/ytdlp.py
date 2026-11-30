@@ -18,9 +18,21 @@ def _platform(url: str) -> str:
     return next((v for k, v in PLATFORMS.items() if host_matches(host, (k,))), "web")
 
 
+def _has_video(f: dict) -> bool:
+    """"none" means audio only. A missing codec means unknown (X animated GIFs), so trust a video extension."""
+    codec = f.get("vcodec")
+    if codec is None:
+        return f.get("ext") in ("mp4", "webm", "mov", "gif")
+    return codec != "none"
+
+
+def _is_silent(f: dict) -> bool:
+    return f.get("acodec") == "none" or "/tweet_video/" in f["url"]      # X keeps its GIFs under tweet_video
+
+
 def pick_format(info: dict) -> dict | None:
     """Prefer a direct (non-HLS) MP4 with video, at most 720p, highest quality under that."""
-    fmts = [f for f in info.get("formats") or [] if f.get("vcodec") not in (None, "none") and f.get("url")]
+    fmts = [f for f in info.get("formats") or [] if f.get("url") and _has_video(f)]
     direct = [f for f in fmts if (f.get("protocol") or "https").startswith("http") and f.get("ext") == "mp4"]
     pool = direct or fmts
     capped = [f for f in pool if (f.get("height") or 0) <= 720] or pool
@@ -54,7 +66,7 @@ class YtDlpExtractor:
         fmt = pick_format(info)
         if not fmt:
             raise NotFound("no video format found")
-        return Media(platform=_platform(url), kind="gif" if fmt.get("acodec") == "none" else "video",
+        return Media(platform=_platform(url), kind="gif" if _is_silent(fmt) else "video",
                      media_url=fmt["url"], duration=info.get("duration"), width=fmt.get("width"),
                      height=fmt.get("height"), thumbnail=info.get("thumbnail"), title=info.get("title"),
                      headers={k: v for k, v in (fmt.get("http_headers") or {}).items() if k.lower() in

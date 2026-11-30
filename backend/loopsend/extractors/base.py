@@ -35,4 +35,4 @@ def run_chain(url: str, chain: list[Extractor], disabled: tuple[str, ...] = ()) 
             return ex.resolve(url)
         except NotFound as e:
             last = e
-    raise ExtractionError(str(last) if last else "no GIF or video found at that link")
+    raise ExtractionError("no GIF or video found at that link") from last

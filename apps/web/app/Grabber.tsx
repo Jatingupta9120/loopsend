@@ -3,78 +3,74 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Profile, type ResolvedMedia, downloadMedia, firstLink, resolveLink } from "@/lib/api";
 import { type Converted, convert, loadFFmpeg } from "@/lib/convert";
+import { FormatIcon } from "./components/Icons";
+import { FORMATS } from "./formats";
 
-const PROFILES: { id: Profile; label: string; hint: string }[] = [
-  { id: "whatsapp", label: "WhatsApp GIF", hint: "Silent loop, small and sharp" },
-  { id: "video", label: "Video", hint: "With sound" },
-  { id: "sticker", label: "Sticker", hint: "512×512 animated WebP" },
-  { id: "gif", label: ".gif file", hint: "For apps that need real GIFs" },
-];
-
+const EXAMPLE = "https://giphy.com/gifs/happy-dance-l0MYt5jPR6QX5pnqM";
+const STEPS = ["Find", "Download", "Convert"] as const;
 type Stage = "idle" | "resolving" | "downloading" | "loading" | "converting" | "ready" | "error";
-
-const LABEL: Partial<Record<Stage, string>> = {
-  resolving: "Finding the media…",
-  downloading: "Downloading…",
-  loading: "Loading the converter (first time only)…",
-  converting: "Converting on your device…",
+const BUSY: Partial<Record<Stage, { step: number; text: string }>> = {
+  resolving: { step: 0, text: "Finding the clip in that post" },
+  downloading: { step: 1, text: "Downloading it to your device" },
+  loading: { step: 2, text: "Getting the converter ready (first time only)" },
+  converting: { step: 2, text: "Converting on your device" },
 };
+
+interface Source { link: string; media: ResolvedMedia; blob: Blob }
 
 export default function Grabber({ sharedText }: { sharedText?: string }) {
   const [url, setUrl] = useState(() => firstLink(sharedText) ?? "");
   const [profile, setProfile] = useState<Profile>("whatsapp");
   const [stage, setStage] = useState<Stage>("idle");
   const [progress, setProgress] = useState(0);
-  const [media, setMedia] = useState<ResolvedMedia | null>(null);
-  const [result, setResult] = useState<Converted | null>(null);
+  const [result, setResult] = useState<(Converted & { profile: Profile; platform: string; source: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [canShare, setCanShare] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const source = useRef<Source | null>(null);
   const autoRan = useRef(false);
-  const run = useRef(0);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const busy = BUSY[stage];
+  const format = FORMATS.find((f) => f.id === profile)!;
 
-  useEffect(() => {
-    setCanShare(typeof navigator !== "undefined" && "canShare" in navigator);
-    void loadFFmpeg().catch(() => {}); // warm the converter in the background
-  }, []);
-
+  useEffect(() => { void loadFFmpeg().catch(() => {}); }, []); // warm the converter in the background
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
+
+  const fail = (message: string) => { setError(message); setStage("error"); };
+  const scrollToCard = () => {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stageRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  };
 
   const start = useCallback(async (link: string, prof: Profile) => {
     const clean = firstLink(link);
     if (!clean) {
-      setError("Paste a link from X, Giphy, Tenor, Imgur, Tumblr or Bluesky.");
-      setStage("error");
+      fail("That doesn't look like a link. Copy a post link and paste it here.");
       return;
     }
-    const id = ++run.current;
-    const alive = () => id === run.current;
     setError(null);
+    setNote(null);
     setResult(null);
     setProgress(0);
+    if (window.matchMedia("(max-width: 760px)").matches) requestAnimationFrame(() => scrollToCard());
     try {
-      setStage("resolving");
-      const m = await resolveLink(clean);
-      if (!alive()) return;
-      setMedia(m);
-      setStage("downloading");
-      const blob = await downloadMedia(m);
-      if (!alive()) return;
+      // Reuse the download when only the format changes.
+      if (source.current?.link !== clean) {
+        setStage("resolving");
+        const media = await resolveLink(clean);
+        setStage("downloading");
+        source.current = { link: clean, media, blob: await downloadMedia(media) };
+      }
+      const { media, blob } = source.current;
       setStage("loading");
       await loadFFmpeg();
-      if (!alive()) return;
       setStage("converting");
-      const out = await convert(blob, prof, {
-        duration: m.duration,
-        hasAudio: m.kind !== "gif",
-        onProgress: (p) => alive() && setProgress(p),
-      });
-      if (!alive()) return;
-      setResult(out);
+      const out = await convert(blob, prof, { duration: media.duration, hasAudio: media.kind !== "gif", onProgress: setProgress });
+      setResult({ ...out, profile: prof, platform: media.platform, source: media.source });
       setStage("ready");
+      if (window.matchMedia("(max-width: 760px)").matches) requestAnimationFrame(() => scrollToCard());
     } catch (e) {
-      if (!alive()) return;
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-      setStage("error");
+      fail(e instanceof TypeError ? "Couldn't connect. Check your internet and try again." : e instanceof Error ? e.message : "Something went wrong.");
     }
   }, []);
 
@@ -85,105 +81,167 @@ export default function Grabber({ sharedText }: { sharedText?: string }) {
     }
   }, [sharedText, start]);
 
+  function pick(p: Profile) {
+    setProfile(p);
+    if (result && source.current) void start(source.current.link, p);
+  }
+
   async function paste() {
     try {
       const link = firstLink(await navigator.clipboard.readText());
-      if (link) {
-        setUrl(link);
-        void start(link, profile);
-      } else {
-        setError("No link on your clipboard yet. Copy a post link first.");
-        setStage("error");
-      }
+      if (!link) return fail("There's no link on your clipboard yet. Copy a post link first.");
+      setUrl(link);
+      void start(link, profile);
     } catch {
-      setError("Clipboard access was blocked. Long-press the box and paste instead.");
-      setStage("error");
+      input.current?.focus();
+      fail("Your browser blocked the clipboard. Paste into the box instead.");
     }
   }
+
+  function choose(p: Profile) {
+    pick(p);
+    scrollToCard();
+    input.current?.focus({ preventScroll: true });
+  }
+
+  function reset() {
+    source.current = null;
+    setUrl("");
+    setResult(null);
+    setError(null);
+    setStage("idle");
+    input.current?.focus();
+  }
+
+  const file = result ? new File([result.blob], `loopsend.${result.ext}`, { type: result.mime }) : null;
+  const shareable = !!file && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] });
 
   async function share() {
-    if (!result) return;
-    const file = new File([result.blob], `loopsend.${result.ext}`, { type: result.mime });
+    if (!file) return;
     try {
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
-      else setError("This browser can't share files. Use Download instead.");
+      await navigator.share({ files: [file] });
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setError("Sharing failed. Use Download instead.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) setNote("Sharing didn't work here. Download the file instead.");
     }
   }
 
-  const busy = stage in LABEL;
-  const isVideo = profile === "whatsapp" || profile === "video";
+  const pct = Math.round(progress * 100);
+
+  const ready = stage === "ready" && result && file;
 
   return (
-    <section className="w-full">
-      <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void start(url, profile); }}>
-        <label htmlFor="link" className="sr-only">Post link</label>
-        <input id="link" inputMode="url" autoComplete="off" placeholder="Paste a link from X, Giphy, Tenor…" value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          className="min-h-12 flex-1 rounded-xl border-2 border-ink/15 bg-white px-4 text-base text-ink outline-none focus:border-leaf dark:bg-night dark:text-paper" />
-        <div className="flex gap-3">
-          <button type="button" onClick={paste} className="min-h-12 flex-1 rounded-xl border-2 border-ink/15 px-4 font-semibold hover:border-leaf sm:flex-none">Paste</button>
-          <button type="submit" disabled={busy} className="min-h-12 flex-1 rounded-xl bg-leaf px-6 font-bold text-white hover:bg-leaf-dark disabled:opacity-60 sm:flex-none">
-            {busy ? "Working…" : "Grab it"}
-          </button>
-        </div>
-      </form>
+    <>
+      <section className="hero">
+        <div className="wrap center">
+          <h1>Turn any post into a WhatsApp GIF. Fast, free and private.</h1>
+          <p className="lede">Paste the link. Your own device does the rest.</p>
 
-      <fieldset className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <legend className="sr-only">Format</legend>
-        {PROFILES.map((p) => (
-          <label key={p.id} className={`cursor-pointer rounded-xl border-2 px-3 py-2 ${profile === p.id ? "border-leaf bg-leaf/10" : "border-ink/10"}`}>
-            <input type="radio" name="profile" value={p.id} checked={profile === p.id} onChange={() => setProfile(p.id)} className="sr-only" />
-            <span className="block font-semibold">{p.label}</span>
-            <span className="block text-sm opacity-70">{p.hint}</span>
-          </label>
-        ))}
-      </fieldset>
+          <fieldset className="tabs" disabled={!!busy}>
+            <legend className="sr-only">Choose a format</legend>
+            {FORMATS.map((f) => (
+              <label key={f.id}>
+                <input type="radio" name="profile" value={f.id} checked={profile === f.id} onChange={() => pick(f.id)} />
+                <span>{f.tab}</span>
+              </label>
+            ))}
+          </fieldset>
 
-      <div aria-live="polite" className="mt-6">
-        {error && <p className="rounded-xl bg-rose-100 px-4 py-3 text-rose-900 dark:bg-rose-950 dark:text-rose-100">{error}</p>}
-        {busy && (
-          <div>
-            <p className="flex items-center gap-3 font-semibold">
-              <span className="size-3 animate-pulse rounded-full bg-leaf motion-reduce:animate-none" />
-              {LABEL[stage]}{stage === "converting" ? ` ${Math.round(progress * 100)}%` : ""}
-            </p>
-            {stage === "converting" && (
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink/10">
-                <div className="h-full bg-leaf transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
-              </div>
+          <div className="card" ref={stageRef} aria-live="polite">
+            {ready ? (
+              <>
+                <figure className={`preview ${result.profile === "sticker" ? "checker" : ""}`}>
+                  {result.mime.startsWith("video/") ? (
+                    <video key={result.url} src={result.url} autoPlay loop playsInline muted={result.profile === "whatsapp"} controls={result.profile === "video"} />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={result.url} alt="Your converted clip" />
+                  )}
+                </figure>
+                <div className="done">
+                  <h2>Your {format.id === "whatsapp" ? "WhatsApp GIF" : format.id === "gif" ? "GIF file" : format.id} is ready</h2>
+                  <p className="badge">
+                    {result.bytes < 1048576 ? `${Math.round(result.bytes / 1024)} KB` : `${(result.bytes / 1048576).toFixed(1)} MB`} · from{" "}
+                    {result.platform === "x" ? "X" : result.platform.charAt(0).toUpperCase() + result.platform.slice(1)}
+                  </p>
+                  {shareable && <button type="button" className="primary" onClick={share}>Share to WhatsApp</button>}
+                  <a className={shareable ? "secondary" : "primary"} href={result.url} download={file.name}>Download</a>
+                  <button type="button" className="secondary" onClick={reset}>Convert another</button>
+                  <p className="small">
+                    {note ?? (result.profile === "sticker"
+                      ? "To use it as a sticker, add the file with a sticker-maker app in WhatsApp."
+                      : shareable ? "Share opens your phone's share menu. Pick WhatsApp." : "Drag the file into WhatsApp Web or any chat.")}{" "}
+                    <a href={result.source} target="_blank" rel="noopener noreferrer">View original post</a>
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="about">
+                  <div className="about-head">
+                    <FormatIcon id={format.id} size={72} />
+                    <div>
+                      <h2>{format.title}</h2>
+                      <p className="tagline">{format.tagline}</p>
+                      <p className="badge">{format.size}</p>
+                    </div>
+                  </div>
+                  <ul>{format.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                </div>
+
+                <div className="action">
+                  {busy ? (
+                    <div className="progress">
+                      <ol className="track">
+                        {STEPS.map((s, i) => (
+                          <li key={s} data-state={i < busy.step ? "done" : i === busy.step ? "now" : "next"}>{s}</li>
+                        ))}
+                      </ol>
+                      <strong>{stage === "converting" ? `${pct}%` : "Working…"}</strong>
+                      <p>{busy.text}</p>
+                      <div className={`bar ${stage === "converting" ? "" : "wait"}`}><i style={stage === "converting" ? { width: `${pct}%` } : undefined} /></div>
+                    </div>
+                  ) : (
+                    <form onSubmit={(e) => { e.preventDefault(); void start(url, profile); }}>
+                      <label htmlFor="link">Drop your post link here</label>
+                      <div className="field">
+                        <input id="link" ref={input} inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://x.com/…/status/…"
+                          value={url} onChange={(e) => setUrl(e.target.value)} />
+                        <button type="button" onClick={paste}>Paste</button>
+                      </div>
+                      {error && <p className="problem" role="alert">{error}</p>}
+                      <button type="submit" className="primary">Create clip</button>
+                      <p className="small">
+                        or <button type="button" onClick={() => { setUrl(EXAMPLE); void start(EXAMPLE, profile); }}>try it with an example</button>
+                      </p>
+                    </form>
+                  )}
+                </div>
+              </>
             )}
           </div>
-        )}
-        {stage === "ready" && result && (
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
-            <div className="overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5">
-              {isVideo ? (
-                <video src={result.url} autoPlay loop muted={profile === "whatsapp"} playsInline controls={profile === "video"} className="w-full" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={result.url} alt="Converted result" className="w-full" />
-              )}
-            </div>
-            <div className="flex flex-col gap-3">
-              <p className="text-sm opacity-70">
-                {media?.platform ?? "web"} · {(result.bytes / 1024 / 1024).toFixed(2)} MB · converted on your device
-              </p>
-              {canShare && (
-                <button onClick={share} className="min-h-12 rounded-xl bg-[#25D366] px-6 font-bold text-black hover:brightness-95">Share to WhatsApp</button>
-              )}
-              <a href={result.url} download={`loopsend.${result.ext}`} className="min-h-12 rounded-xl border-2 border-ink/15 px-6 py-3 text-center font-semibold hover:border-leaf">Download</a>
-              {profile === "sticker" && (
-                <p className="text-sm opacity-70">Save it, then add it in WhatsApp with a sticker-maker app, or send it from WhatsApp Web.</p>
-              )}
-              {media?.source && (
-                <a href={media.source} className="text-sm underline opacity-70" rel="noopener noreferrer" target="_blank">Original post</a>
-              )}
-            </div>
+          <p className="sources">Works with <b>X</b> <b>Giphy</b> <b>Tenor</b> <b>Imgur</b> <b>Tumblr</b> <b>Bluesky</b></p>
+        </div>
+        <svg className="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+          <path className="w1" d="M0 34C220 96 420 8 700 30s420 76 740 12v68H0z" />
+          <path className="w2" d="M0 58C240 112 440 30 710 52s430 66 730 8v50H0z" />
+        </svg>
+      </section>
+
+      <section id="formats" className="sec mint">
+        <div className="wrap">
+          <h2>What do you want to make?</h2>
+          <p className="muted">Pick one. If a clip comes out too big, Loopsend steps the size down until it fits.</p>
+          <div className="tiles">
+            {FORMATS.map((f) => (
+              <button key={f.id} type="button" className="tile" disabled={!!busy} aria-pressed={profile === f.id} onClick={() => choose(f.id)}>
+                <FormatIcon id={f.id} />
+                <b>{f.title}</b>
+                <span>{f.tile}</span>
+              </button>
+            ))}
           </div>
-        )}
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   );
 }
