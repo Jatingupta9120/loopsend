@@ -1,0 +1,33 @@
+# Everything locally:  docker compose up --build   →  http://localhost:3000
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  api:
+    build: ./backend
+    environment: &env
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_BASE_URL: http://localhost:8000
+      SIGNING_KEY: ${SIGNING_KEY:-local-dev-key}
+      CORS_ORIGINS: http://localhost:3000
+      STORAGE_DIR: /data
+    volumes: [files:/data]
+    ports: ["8000:8000"]
+    depends_on: { redis: { condition: service_healthy } }
+
+  worker:
+    build: ./backend
+    command: ["rq", "worker", "convert", "--url", "redis://redis:6379/0"]
+    environment: *env
+    volumes: [files:/data]
+    depends_on: { redis: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+
+  web:
+    build: { context: ./apps/web, args: { NEXT_PUBLIC_API_URL: http://localhost:8000 } }
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  files:

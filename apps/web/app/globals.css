@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-leaf: #00a86b;
+  --color-leaf-dark: #00774c;
+  --color-ink: #0b0b0b;
+  --color-paper: #e9f5ef;
+  --color-night: #04140d;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0b0b0b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #04140d;
+    --foreground: #e9f5ef;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
