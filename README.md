@@ -1,12 +1,12 @@
-# GrabGIF
+# Loopsend
 
 **Any post's GIF, ready for WhatsApp in seconds.** Paste or share a link from X, Reddit, Giphy, Tenor, Imgur, Tumblr or Bluesky; get a small, sharp clip that loops like a GIF in WhatsApp, a video with sound, a real `.gif`, or an animated **WhatsApp sticker**. Free, no sign-up, no ads, nothing kept after an hour.
 
-<img src="docs/img/app.png" alt="GrabGIF on a phone: paste a link, pick WhatsApp GIF, video, sticker or .gif" width="360">
+<img src="docs/img/app.png" alt="Loopsend on a phone: paste a link, pick WhatsApp GIF, video, sticker or .gif" width="360">
 
 ## Why
 
-Downloader sites today are full of fake download buttons, take five steps (copy, open site, paste, download, open WhatsApp), hand X "GIFs" over as plain videos, and produce files WhatsApp recompresses into mush. GrabGIF is one tap from the share sheet to WhatsApp, with output tuned for it.
+Downloader sites today are full of fake download buttons, take five steps (copy, open site, paste, download, open WhatsApp), hand X "GIFs" over as plain videos, and produce files WhatsApp recompresses into mush. Loopsend is one tap from the share sheet to WhatsApp, with output tuned for it.
 
 ## How it works
 
@@ -29,10 +29,10 @@ Full design, capacity plan and security model: [`docs/system-design.md`](docs/sy
 
 | Problem | Approach | Where |
 |---|---|---|
-| A downloader is a textbook SSRF target | Allowlisted sites, separate media-CDN allowlist, public-IP-only DNS resolution, IP literals and credentials rejected, **every redirect re-checked** | `backend/grabgif/guard.py`, `fetch.py` |
-| Sites change their pages constantly | Strategy-pattern extractor chain: fast adapters, then yt-dlp (metadata only), then Open Graph; one file per new site | `backend/grabgif/extractors/` |
-| WhatsApp recompresses big files | ffmpeg profiles with a **size ladder** (width and CRF step down until the file fits) | `backend/grabgif/transcode.py` |
-| Same viral GIF requested by thousands | Job id = hash(canonical URL + profile); one conversion per hour serves everyone | `backend/grabgif/jobs.py` |
+| A downloader is a textbook SSRF target | Allowlisted sites, separate media-CDN allowlist, public-IP-only DNS resolution, IP literals and credentials rejected, **every redirect re-checked** | `backend/loopsend/guard.py`, `fetch.py` |
+| Sites change their pages constantly | Strategy-pattern extractor chain: fast adapters, then yt-dlp (metadata only), then Open Graph; one file per new site | `backend/loopsend/extractors/` |
+| WhatsApp recompresses big files | ffmpeg profiles with a **size ladder** (width and CRF step down until the file fits) | `backend/loopsend/transcode.py` |
+| Same viral GIF requested by thousands | Job id = hash(canonical URL + profile); one conversion per hour serves everyone | `backend/loopsend/jobs.py` |
 | Slow work blocking requests | Stateless API, Redis queue, autoscalable workers, Server-Sent Events for progress | `api.py`, `worker.py` |
 | Leaking or keeping user media | HMAC-signed expiring URLs, path-traversal checks, 1 h lifecycle | `storage.py` |
 | Getting from X to WhatsApp in one tap | PWA **Web Share Target** in, **Web Share API** with the file out | `apps/web` |
@@ -50,12 +50,12 @@ Or without Docker:
 ```bash
 docker run -d -p 6379:6379 redis:7-alpine
 cd backend && python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/uvicorn grabgif.api:app --port 8000 &
+.venv/bin/uvicorn loopsend.api:app --port 8000 &
 .venv/bin/rq worker convert &
 cd ../apps/web && npm install && npm run dev
 ```
 
-Tests: `cd backend && .venv/bin/pytest -q` · Lint: `ruff check grabgif tests` and `npm run lint`.
+Tests: `cd backend && .venv/bin/pytest -q` · Lint: `ruff check loopsend tests` and `npm run lint`.
 
 ## API
 
@@ -69,7 +69,7 @@ GET  /f/{file}?e=…&s=…  signed, expiring file
 ## Project layout
 
 ```
-backend/grabgif/    FastAPI app, worker, guard, extractors, ffmpeg profiles, storage
+backend/loopsend/    FastAPI app, worker, guard, extractors, ffmpeg profiles, storage
 backend/tests/      guard, extractors, all profiles on a real clip, API + worker flow
 apps/web/           Next.js 15 PWA (share target, live progress, one-tap share)
 docs/               system design, ADRs
@@ -85,7 +85,7 @@ docs/               system design, ADRs
 
 ## Responsible use
 
-Public posts only. GrabGIF never logs into accounts or bypasses paywalls or DRM, keeps files for one hour, and links back to the original post. Respect creators' rights. Takedown requests: open an issue or email the maintainer.
+Public posts only. Loopsend never logs into accounts or bypasses paywalls or DRM, keeps files for one hour, and links back to the original post. Respect creators' rights. Takedown requests: open an issue or email the maintainer.
 
 ## Author
 

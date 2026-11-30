@@ -86,7 +86,7 @@ export default function Grabber({ sharedText }: { sharedText?: string }) {
     if (!job?.file_url) return;
     try {
       const blob = await (await fetch(job.file_url)).blob();
-      const file = new File([blob], `grabgif.${EXT[profile]}`, { type: MIME[profile] });
+      const file = new File([blob], `loopsend.${EXT[profile]}`, { type: MIME[profile] });
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
       else window.location.href = job.file_url;
     } catch (e) {
@@ -167,7 +167,7 @@ export default function Grabber({ sharedText }: { sharedText?: string }) {
                   Share to WhatsApp
                 </button>
               )}
-              <a href={job.file_url!} download={`grabgif.${EXT[profile]}`} className="min-h-12 rounded-xl border-2 border-ink/15 px-6 py-3 text-center font-semibold hover:border-leaf">
+              <a href={job.file_url!} download={`loopsend.${EXT[profile]}`} className="min-h-12 rounded-xl border-2 border-ink/15 px-6 py-3 text-center font-semibold hover:border-leaf">
                 Download
               </a>
               {profile === "sticker" && (

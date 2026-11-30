@@ -1,7 +1,7 @@
 import pytest
 
-from grabgif.models import Profile
-from grabgif.transcode import RECIPES, convert, probe
+from loopsend.models import Profile
+from loopsend.transcode import RECIPES, convert, probe
 
 
 @pytest.mark.parametrize("profile", list(Profile))

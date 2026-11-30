@@ -13,7 +13,7 @@ def _list(name: str, default: str) -> tuple[str, ...]:
 @dataclass(frozen=True)
 class Settings:
     redis_url: str = field(default_factory=lambda: os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
-    storage_dir: str = field(default_factory=lambda: os.environ.get("STORAGE_DIR", "/tmp/grabgif"))
+    storage_dir: str = field(default_factory=lambda: os.environ.get("STORAGE_DIR", "/tmp/loopsend"))
     public_base_url: str = field(default_factory=lambda: os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000"))
     signing_key: str = field(default_factory=lambda: os.environ.get("SIGNING_KEY", "dev-only-change-me"))
     file_ttl_s: int = field(default_factory=lambda: int(os.environ.get("FILE_TTL_S", "3600")))

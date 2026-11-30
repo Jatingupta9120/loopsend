@@ -2,7 +2,7 @@ import socket
 
 import pytest
 
-from grabgif import guard
+from loopsend import guard
 
 
 def test_canonical_merges_twitter_aliases_and_drops_tracking():

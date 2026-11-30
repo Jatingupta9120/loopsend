@@ -20,7 +20,7 @@ from .models import Profile, Status
 from .storage import LocalStorage, Storage, default_storage
 from .transcode import RECIPES, TranscodeError, convert
 
-log = logging.getLogger("grabgif.worker")
+log = logging.getLogger("loopsend.worker")
 USER_ERRORS = (Blocked, ExtractionError, TranscodeError, fetch.TooLarge)
 
 
@@ -36,7 +36,7 @@ def process(jid: str, url: str, profile: str, *, redis: Redis | None = None, cha
         if media.duration and media.duration > settings().max_duration_s:
             raise ExtractionError(f"that clip is {media.duration:.0f} s; the limit is {settings().max_duration_s:.0f} s")
         jobs.update(r, jid, platform=media.platform, thumbnail=media.thumbnail)
-        with tempfile.TemporaryDirectory(prefix="grabgif-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="loopsend-") as tmp:
             src = Path(tmp) / "source"
             fetch.download(media.media_url, src, media.headers)
             jobs.update(r, jid, status=Status.converting)

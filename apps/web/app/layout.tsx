@@ -5,7 +5,7 @@ import "./globals.css";
 const sans = Schibsted_Grotesk({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "GrabGIF: any post's GIF, ready for WhatsApp",
+  title: "Loopsend: any post's GIF, ready for WhatsApp",
   description: "Paste or share a link from X, Reddit, Giphy and more. Get a WhatsApp-ready GIF, video or sticker in seconds.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },

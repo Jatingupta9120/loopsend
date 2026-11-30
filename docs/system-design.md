@@ -1,4 +1,4 @@
-# GrabGIF system design
+# Loopsend system design
 
 **Goal:** paste or share a link from X, Reddit, Giphy and more, and get a WhatsApp-ready GIF, video or sticker in about five seconds. Public, free, no sign-up, nothing kept after an hour.
 
@@ -100,7 +100,7 @@ sequenceDiagram
 
 ## 6. Security
 
-- **SSRF:** only http(s); allowlisted sites for submitted links and a separate allowlist for media CDNs; hosts must resolve to public IPs only; IP literals and credentials in URLs rejected; every redirect re-checked (`grabgif/guard.py`, `grabgif/fetch.py`).
+- **SSRF:** only http(s); allowlisted sites for submitted links and a separate allowlist for media CDNs; hosts must resolve to public IPs only; IP literals and credentials in URLs rejected; every redirect re-checked (`loopsend/guard.py`, `loopsend/fetch.py`).
 - **Resource limits:** 50 MB input, 60 s duration, 120 s ffmpeg timeout, size ladder per profile.
 - **Abuse:** per-IP hourly limit in Redis plus Cloudflare rate limiting and Turnstile.
 - **Files:** HMAC-signed, expiring URLs; path traversal blocked; no file outlives its TTL.
@@ -124,7 +124,7 @@ Public media only; no bypassing logins, paywalls or DRM; files are temporary and
 
 1. **Done (v0.1):** extractor chain, four profiles including stickers, API + worker + Redis, signed storage, PWA with share target, tests, CI, Docker.
 2. **Next:** trim and meme captions, R2 in production, Cloudflare in front, deploy.
-3. **AI layer:** vision-model auto-tags, pgvector semantic search ("find a reaction GIF"), an MCP server so AI agents can call GrabGIF, LLM-as-judge evals and Langfuse tracing.
+3. **AI layer:** vision-model auto-tags, pgvector semantic search ("find a reaction GIF"), an MCP server so AI agents can call Loopsend, LLM-as-judge evals and Langfuse tracing.
 4. **Growth:** Telegram bot, browser extension, iOS Shortcut.
 
 Decisions and their reasons are recorded in [`docs/adr`](adr).

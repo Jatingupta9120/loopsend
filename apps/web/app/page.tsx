@@ -3,7 +3,7 @@ import Grabber from "./Grabber";
 type Search = Promise<{ url?: string; text?: string; title?: string }>;
 
 const STEPS = [
-  ["Share or paste", "Tap Share on a post in X, Reddit or Giphy and pick GrabGIF, or paste the link here."],
+  ["Share or paste", "Tap Share on a post in X, Reddit or Giphy and pick Loopsend, or paste the link here."],
   ["We convert it", "A small, sharp clip that loops like a GIF in WhatsApp, or a sticker."],
   ["Send it", "One tap opens WhatsApp with the file attached. Nothing is kept after an hour."],
 ];
@@ -36,8 +36,8 @@ export default async function Home({ searchParams }: { searchParams: Search }) {
       </ol>
 
       <footer className="mt-auto pt-14 text-sm opacity-60">
-        Only public posts. Respect creators&apos; rights. Open source on{" "}
-        <a className="underline" href="https://github.com/Jatingupta9120/grabgif">GitHub</a>.
+        Only public posts. Respect creators&apos; rights. <a className="underline" href="/terms">Terms &amp; takedowns</a>. Open source on{" "}
+        <a className="underline" href="https://github.com/Jatingupta9120/loopsend">GitHub</a>.
       </footer>
     </main>
   );

@@ -1,6 +1,6 @@
 """HTTP API. Stateless: all state is in Redis, all heavy work is on the queue.
 
-Run with:  uvicorn grabgif.api:app --host 0.0.0.0 --port 8000
+Run with:  uvicorn loopsend.api:app --host 0.0.0.0 --port 8000
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def client_ip(request: Request) -> str:
 def create_app(redis: Redis | None = None, queue: Queue | None = None) -> FastAPI:
     r = redis or Redis.from_url(settings().redis_url)
     q = queue or Queue("convert", connection=r, default_timeout=settings().job_timeout_s)
-    app = FastAPI(title="GrabGIF API", version=__version__)
+    app = FastAPI(title="Loopsend API", version=__version__)
     app.add_middleware(CORSMiddleware, allow_origins=list(settings().cors_origins), allow_methods=["GET", "POST"],
                        allow_headers=["content-type"])
 
@@ -60,7 +60,7 @@ def create_app(redis: Redis | None = None, queue: Queue | None = None) -> FastAP
             raise HTTPException(400, str(e)) from e
         jid = jobs.job_id(url, body.profile)
         if jobs.claim(r, jid, source=url):
-            q.enqueue("grabgif.worker.process", jid, url, body.profile.value, job_id=f"rq-{jid}-{int(time.time())}")
+            q.enqueue("loopsend.worker.process", jid, url, body.profile.value, job_id=f"rq-{jid}-{int(time.time())}")
             return jobs.load(r, jid)
         view = jobs.load(r, jid)
         return view.model_copy(update={"cached": view.status is Status.ready})
@@ -100,9 +100,9 @@ def create_app(redis: Redis | None = None, queue: Queue | None = None) -> FastAP
             raise HTTPException(400, "bad file name") from err
         if not path.exists():
             raise HTTPException(404, "file expired")
-        return FileResponse(path, filename=f"grabgif-{name}", headers={"Cache-Control": "private, max-age=3600"})
+        return FileResponse(path, filename=f"loopsend-{name}", headers={"Cache-Control": "private, max-age=3600"})
 
     return app
 
 
-app = create_app() if os.environ.get("GRABGIF_NO_APP") != "1" else None
+app = create_app() if os.environ.get("LOOPSEND_NO_APP") != "1" else None

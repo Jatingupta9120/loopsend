@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("GRABGIF_NO_APP", "1")
+os.environ.setdefault("LOOPSEND_NO_APP", "1")
 os.environ.setdefault("SIGNING_KEY", "test-key")
 
 

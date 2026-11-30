@@ -6,10 +6,10 @@ import fakeredis
 import pytest
 from fastapi.testclient import TestClient
 
-from grabgif import fetch, worker
-from grabgif.api import create_app
-from grabgif.models import Media
-from grabgif.storage import LocalStorage
+from loopsend import fetch, worker
+from loopsend.api import create_app
+from loopsend.models import Media
+from loopsend.storage import LocalStorage
 
 
 class CapturingQueue:
@@ -33,7 +33,7 @@ class LocalClip:
 @pytest.fixture
 def env(tmp_path, monkeypatch, public_dns, sample_video):
     monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
-    from grabgif import config
+    from loopsend import config
     config.settings.cache_clear()
     monkeypatch.setattr(fetch, "download", lambda url, dest, headers=None: shutil.copy(sample_video, dest) and 1)
     r, q = fakeredis.FakeRedis(), CapturingQueue()
@@ -66,7 +66,7 @@ def test_tampered_file_link_is_refused(env):
 def test_unsupported_site_and_rate_limit(env, monkeypatch):
     client, *_ = env
     assert client.post("/v1/resolve", json={"url": "https://evil.example/a"}).status_code == 400
-    from grabgif import config
+    from loopsend import config
     monkeypatch.setenv("RATE_LIMIT_PER_HOUR", "2")
     config.settings.cache_clear()
     codes = [client.post("/v1/resolve", json={"url": f"https://x.com/a/status/{i}"}).status_code for i in range(3)]
@@ -85,7 +85,7 @@ def test_worker_reports_user_safe_failure(env):
             return True
 
         def resolve(self, u):
-            from grabgif.extractors import ExtractionError
+            from loopsend.extractors import ExtractionError
             raise ExtractionError("that post is private, deleted or needs a login")
 
     worker.process(jid, url, profile, redis=r, chain=[Private()], storage=store)

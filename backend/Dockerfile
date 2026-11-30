@@ -4,9 +4,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
 COPY pyproject.toml ./
-COPY grabgif ./grabgif
+COPY loopsend ./loopsend
 RUN pip install --no-cache-dir ".[s3]"
 USER app
-ENV STORAGE_DIR=/tmp/grabgif PYTHONUNBUFFERED=1
+ENV STORAGE_DIR=/tmp/loopsend PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD ["uvicorn", "grabgif.api:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+COPY start.sh ./
+CMD ["./start.sh"]

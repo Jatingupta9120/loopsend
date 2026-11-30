@@ -8,7 +8,7 @@ import httpx
 from . import guard
 from .config import settings
 
-UA = "Mozilla/5.0 (compatible; GrabGIF/0.1; +https://github.com/Jatingupta9120/grabgif)"
+UA = "Mozilla/5.0 (compatible; Loopsend/0.1; +https://github.com/Jatingupta9120/loopsend)"
 MAX_REDIRECTS = 5
 
 

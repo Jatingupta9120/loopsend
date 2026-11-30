@@ -1,10 +1,10 @@
 import pytest
 
-from grabgif.extractors import ExtractionError, NotFound, run_chain
-from grabgif.extractors.giphy_tenor import GiphyExtractor, giphy_id
-from grabgif.extractors.opengraph import media_from_meta, parse_meta
-from grabgif.extractors.ytdlp import pick_format
-from grabgif.models import Media
+from loopsend.extractors import ExtractionError, NotFound, run_chain
+from loopsend.extractors.giphy_tenor import GiphyExtractor, giphy_id
+from loopsend.extractors.opengraph import media_from_meta, parse_meta
+from loopsend.extractors.ytdlp import pick_format
+from loopsend.models import Media
 
 
 @pytest.mark.parametrize("url,gid", [
@@ -67,8 +67,8 @@ def test_chain_reports_user_safe_error_when_nothing_found():
 def test_missing_page_gives_user_safe_message(monkeypatch):
     import httpx
 
-    from grabgif import fetch
-    from grabgif.extractors.opengraph import OpenGraph
+    from loopsend import fetch
+    from loopsend.extractors.opengraph import OpenGraph
 
     def gone(url, max_bytes=0):
         req = httpx.Request("GET", url)

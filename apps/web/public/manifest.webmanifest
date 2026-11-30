@@ -1,6 +1,6 @@
 {
-  "name": "GrabGIF",
-  "short_name": "GrabGIF",
+  "name": "Loopsend",
+  "short_name": "Loopsend",
   "description": "Any post's GIF, ready for WhatsApp in seconds.",
   "start_url": "/",
   "display": "standalone",
